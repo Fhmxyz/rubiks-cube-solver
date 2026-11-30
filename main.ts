@@ -24,7 +24,11 @@ import { initTables, solve } from './solver.mjs';
 const INPUT = process.env.MAKEFUN_INPUT_DIR ?? '/input';
 const OUTPUT = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
-const IMPROVE_BUDGETS = [4_000_000, 16_000_000];
+const IMPROVE_BUDGETS = [3_000_000, 7_000_000];
+// Node cap for a first-solution search at 20 moves: a few cubes make
+// that search wander far past the point of usefulness, and the 22-move
+// fallback plus the improvement rounds recover them more cheaply.
+const FIRST20_NODES = 40_000_000;
 
 function solveCube(cube: Cube): number[] {
   let best: number[] | null = null;
@@ -36,10 +40,10 @@ function solveCube(cube: Cube): number[] {
     { cube: cube.inverse(), flip: true },
   ];
   for (const v of views) {
-    const r = solve(v.cube, { maxLength: 20, first: true });
+    const r = solve(v.cube, { maxLength: 20, first: true, nodes: FIRST20_NODES });
     consider(v.flip && r.moves ? invertMoves(r.moves) : r.moves);
   }
-  if (!best) {
+  if (!best || best.length > 20) {
     for (const v of views) {
       const r = solve(v.cube, { maxLength: 22, first: true });
       consider(v.flip && r.moves ? invertMoves(r.moves) : r.moves);
@@ -47,14 +51,15 @@ function solveCube(cube: Cube): number[] {
   }
   if (best) {
     for (const budget of IMPROVE_BUDGETS) {
-      if (best.length <= 12) break;
-      let improved = false;
+      if (best.length <= 15) break;
       for (const v of views) {
         const r = solve(v.cube, { maxLength: best.length - 1, nodes: budget });
         const sol = v.flip && r.moves ? invertMoves(r.moves) : r.moves;
-        if (sol && sol.length < best.length) { best = sol; improved = true; }
+        if (sol && sol.length < best.length) best = sol;
       }
-      if (!improved && budget === IMPROVE_BUDGETS[IMPROVE_BUDGETS.length - 1]) break;
+      // The big round is for cubes still far from par; a cube at 17 or
+      // under already scores 750+, and its remaining gain is small.
+      if (best.length <= 17) break;
     }
   }
   // Verify before answering: replay the moves on the scrambled cube.
