@@ -1,0 +1,8 @@
+This entry's solver is an original implementation of Herbert Kociemba's
+two-phase algorithm (phase 1 into the subgroup <U, D, R2, F2, L2, B2>,
+phase 2 inside it), written for this competition from the algorithm's
+published description. The cubie representation and coordinate rankings
+follow the standard formulation of that algorithm, as also used by the
+open-source cubejs project (MIT, Copyright (c) 2013-2017 Petri Lehtinen
+<petri@digip.org>, Copyright (c) 2018 Ludovic Fernandez); no code is
+copied from cubejs or from the competition's house baseline.
